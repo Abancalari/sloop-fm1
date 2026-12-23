@@ -220,6 +220,12 @@ UI_SMALL static void ui_leds(void)
         led_pos_init();
         ready = 1;
     }
+#if FELUCCA_LEARN
+    if (learn_is_active()) { /* LEARN */
+        learn_apply_leds(nl, dl, bl);
+    } else
+#endif
+    {
     led_put(nl, panel.btn[ui.layer != LY_PLAY ? LAYER_BTN[ui.layer] : cur_btn()],
             ly_lock == LY_PLAY || ((fm1_ms / 300u) & 1u) != 0u || (fm1_in.buttons & ly_bit[ly_lock % LY_COUNT]) != 0u);   /* locked: blinks */
     led_put(nl, panel.btn[B_PLAY], play_led() || (song.playing && !song.rec && ft_on) ||
@@ -243,6 +249,7 @@ UI_SMALL static void ui_leds(void)
         led_put(nl, 14u + k, (int)((keys >> k) & 1u));
         led_put(dl, 14u + k, (int)((guide >> k) & 1u));
         led_put(bl, 14u + k, (int)((back >> k) & 1u));
+    }
     }
     if (lights_lvl)                                /* menu LIGHTS: every button glows, the lit ones stay full */
         for (k = 0; k < NB; k++)
@@ -1118,6 +1125,12 @@ UI_SMALL static void ui_input(void)
     page_fix();                                         /* (a page the track does not have: its neighbour, 2.6) */
     midi_entry();                                       /* (the STEP page's MIDI notes: read every frame, 2.6) */
     if (home == BT_HOLD) {                              /* HOME held: open the menu, or leave it */
+#if FELUCCA_LEARN
+        if (learn_is_active()) { /* LEARN */
+            learn_exit();
+            return;
+        }
+#endif
         if (ui.menu) {
             menu_close();
         } else {
@@ -1137,6 +1150,12 @@ UI_SMALL static void ui_input(void)
             menu_input(pressed);
         return;
     }
+#if FELUCCA_LEARN
+    if (learn_is_active()) { /* LEARN */
+        learn_input(pressed, home);
+        return;
+    }
+#endif
     if (!on_notes_page() && !on_drum_page())
         ui.sheet = 0;                                   /* (2.7.2: the sheet is the NOTES page's and the grid's) */
     layered = layers_input(notes, &pressed, home);

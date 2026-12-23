@@ -56,6 +56,13 @@
 #endif
 #define FELUCCA_ARRANGER 1
 #include "arranger.c"
+#ifndef FELUCCA_LEARN
+#define FELUCCA_LEARN 1          /* LEARN: Follow-Me melody trainer (learn.c) */
+#endif
+#if FELUCCA_LEARN
+#define LEARN_WITH_UI 1
+#include "learn.h"
+#endif
 #include "seq.c"
 #include "audio.c"
 #include "cpu1.c"           /* the second core: boot, self-test, state (ABOUT, console) */
@@ -69,6 +76,9 @@
 #include "ui_layers.c"       /* hold a function button: what the keys and knobs do (TE style) */
 #include "ui_menu.c"
 #include "ui_input.c"
+#if FELUCCA_LEARN
+#include "learn.c"           /* LEARN */
+#endif
 #ifndef FELUCCA_FLASH
 #define FELUCCA_FLASH 1          /* flash driver + storage.c */
 #endif
