@@ -118,7 +118,7 @@ jobs:
           export AC79_SDK="$HOME/fw-AC79_AIoT_SDK"
           VER="${{ steps.ver.outputs.version }}"
           FWSC="build/${{ steps.ver.outputs.fwsc }}"
-          ./build.sh --release "$VER"
+          sh build.sh --release "$VER"
           test -f "$FWSC"
           # Mirror to build/felucca.fwsc so tests/run_tests.sh validates this exact package
           cp "$FWSC" build/felucca.fwsc
