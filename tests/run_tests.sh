@@ -208,4 +208,7 @@ fi
 if [ -f build/preview/sloop-preview.wasm ]; then
     run "the editor's audio preview: WASM == host, all 12 engines" sh tests/run_preview_tests.sh
 fi
+$CC -Ifirmware/src -o "$OUT/test_learn" tests/test_learn.c
+run "LEARN: Follow-Me state machine, STRICT/FOLD, OCT hints, reset" "$OUT/test_learn"
+run "LEARN: melody_to_learn.py skyline filter and C header generation" python3 tests/test_melody_to_learn.py
 [ $fail -eq 0 ] && echo "ALL HOST TESTS PASSED" || { echo "HOST TESTS FAILED"; exit 1; }
