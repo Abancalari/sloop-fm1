@@ -40,24 +40,27 @@ static const LearnStep LEARN_SONG_0_STEPS[] = {
     LN1(72u, 4u), /* C5 */
 };
 
-/* Song 2: Placeholder monophonic motif (white + black keys, crosses G5 -> OCT+ test) */
+/* Song 2: Linus and Lucy right-hand A-section rocking double-stops (Ab major).
+ * Hand position: 1=C4(60), 2=Eb4(63), 3=Ab4(68), 4=Bb4(70), 5=C5(72).
+ * Note: FM-1 FONT_L displays sharps (G#=Ab, A#=Bb, D#=Eb). */
 static const LearnStep LEARN_SONG_1_STEPS[] = {
-    LN1(68u, 2u), /* G#4 / Ab4 */
-    LN1(75u, 2u), /* D#5 / Eb5 */
-    LN1(77u, 2u), /* F5  */
-    LN1(80u, 4u), /* G#5 / Ab5 (above default G5=79: tests OCT+) */
-    LN1(82u, 2u), /* A#5 / Bb5 (above default G5=79: tests OCT+) */
-    LN1(80u, 2u), /* G#5 / Ab5 */
-    LN1(78u, 2u), /* F#5 / Gb5 */
-    LN1(77u, 2u), /* F5  */
-    LN1(75u, 4u), /* D#5 / Eb5 */
-    LN1(73u, 2u), /* C#5 / Db5 */
-    LN1(72u, 2u), /* C5  */
-    LN1(70u, 2u), /* A#4 / Bb4 */
-    LN1(68u, 4u), /* G#4 / Ab4 */
-    LN1(63u, 2u), /* D#4 / Eb4 */
-    LN1(65u, 2u), /* F4  */
-    LN1(68u, 6u), /* G#4 / Ab4 */
+    /* Main cycle: 1 -> 2 -> 3 -> 3 -> 2 -> 1 -> 2 -> 1 */
+    LN2(60u, 68u, 2u), /* Pos 1: C4  + Ab4 (G#4) */
+    LN2(63u, 70u, 2u), /* Pos 2: Eb4 + Bb4 (D#4 A#4) */
+    LN2(68u, 72u, 2u), /* Pos 3: Ab4 + C5  (G#4 C5) */
+    LN2(68u, 72u, 2u), /* Pos 3: Ab4 + C5  (G#4 C5) */
+    LN2(63u, 70u, 2u), /* Pos 2: Eb4 + Bb4 (D#4 A#4) */
+    LN2(60u, 68u, 2u), /* Pos 1: C4  + Ab4 (G#4) */
+    LN2(63u, 70u, 2u), /* Pos 2: Eb4 + Bb4 (D#4 A#4) */
+    LN2(60u, 68u, 4u), /* Pos 1: C4  + Ab4 (G#4) */
+    LNR(2u),           /* brief rest before turnaround */
+    /* Turnaround: (Eb+Ab) -> (Eb+Bb)x2 -> (C+Ab) -> (Eb+Bb)x2 */
+    LN2(63u, 68u, 2u), /* Eb4 + Ab4 (D#4 G#4) */
+    LN2(63u, 70u, 2u), /* Eb4 + Bb4 (D#4 A#4) */
+    LN2(63u, 70u, 2u), /* Eb4 + Bb4 (D#4 A#4) */
+    LN2(60u, 68u, 2u), /* C4  + Ab4 (C4  G#4) */
+    LN2(63u, 70u, 2u), /* Eb4 + Bb4 (D#4 A#4) */
+    LN2(63u, 70u, 4u), /* Eb4 + Bb4 (D#4 A#4) */
 };
 
 /* Song 3: Multi-note chord smoke test (triads + dyads + black keys + OCT+ chord) */
@@ -74,7 +77,7 @@ static const LearnStep LEARN_SONG_2_STEPS[] = {
 
 static const LearnSong LEARN_SONGS[] = {
     {"C MAJOR SCALE",  53u, (uint16_t)(sizeof(LEARN_SONG_0_STEPS) / sizeof(LEARN_SONG_0_STEPS[0])), LEARN_SONG_0_STEPS},
-    {"LINUS HOOK",     53u, (uint16_t)(sizeof(LEARN_SONG_1_STEPS) / sizeof(LEARN_SONG_1_STEPS[0])), LEARN_SONG_1_STEPS},
+    {"LINUS RH",       53u, (uint16_t)(sizeof(LEARN_SONG_1_STEPS) / sizeof(LEARN_SONG_1_STEPS[0])), LEARN_SONG_1_STEPS},
     {"CHORD VOICINGS", 53u, (uint16_t)(sizeof(LEARN_SONG_2_STEPS) / sizeof(LEARN_SONG_2_STEPS[0])), LEARN_SONG_2_STEPS},
 };
 

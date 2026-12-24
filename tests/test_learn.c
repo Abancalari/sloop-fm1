@@ -66,30 +66,42 @@ int main(void)
     assert(learn_st.completed == 1);
     assert(learn_target_midi() == -1);
 
-    /* Song 1: LINUS HOOK (single-note placeholder, crosses G5 -> OCT+) */
+    /* Song 1: LINUS RH (Ab major double-stops, fits inside F3..G5 with rest before turnaround) */
     learn_select_song(1);
     assert(learn_st.song_idx == 1);
     assert(learn_st.step_idx == 0 && learn_st.mistakes == 0 && !learn_st.completed);
-    assert(learn_target_midi() == 68);
-    learn_window_info(53, 79, &dir, &key);
-    assert(dir == 0 && key == (68 - 53));
-    learn_on_note(68);
-    learn_on_note(75);
-    learn_on_note(77);
-    assert(learn_target_midi() == 80);
-    learn_window_info(53, 79, &dir, &key);
-    assert(dir == 1 && key == -1);
+    assert(learn_target_count() == 2);
+    learn_window_info_all(53, 79, &dir_mask, &kmask);
+    assert(dir_mask == 0);
+    assert(kmask == ((1u << (60 - 53)) | (1u << (68 - 53)))); /* Pos 1: C4 + Ab4 */
 
-    /* Transpose down shifts target into window */
+    /* Play full 14-step cycle (rest at step index 8 must be auto-skipped) */
+    {
+        const uint8_t dyads[14][2] = {
+            {60, 68}, {63, 70}, {68, 72}, {68, 72},
+            {63, 70}, {60, 68}, {63, 70}, {60, 68},
+            {63, 68}, {63, 70}, {63, 70}, {60, 68}, {63, 70}, {63, 70},
+        };
+        uint32_t i;
+        for (i = 0; i < 14u; i++) {
+            assert(!learn_st.completed);
+            assert(learn_target_count() == 2);
+            assert(learn_target_note(0) == dyads[i][0] && learn_target_note(1) == dyads[i][1]);
+            learn_on_note(dyads[i][0]);
+            learn_on_note(dyads[i][1]);
+        }
+        assert(learn_st.completed == 1 && learn_st.mistakes == 0);
+    }
+
+    /* Transpose & low/high window checks on restart of LINUS RH */
+    learn_restart();
     learn_transpose(-1);
-    assert(learn_target_midi() == 79);
-    learn_window_info(53, 79, &dir, &key);
-    assert(dir == 0 && key == 26);
-    learn_window_info(81, 107, &dir, &key);
-    assert(dir == -1 && key == -1);
+    assert(learn_target_note(0) == 59 && learn_target_note(1) == 67);
+    learn_window_info_all(68, 94, &dir_mask, &kmask);
+    assert(dir_mask == LEARN_DIR_DN && kmask == 0u);
+    learn_transpose(1); /* back to 0 */
 
     /* Song 2: CHORD VOICINGS (multi-note chords) */
-    learn_transpose(1); /* back to 0 */
     learn_select_song(1);
     assert(learn_st.song_idx == 2 && learn_st.step_idx == 0 && learn_st.hit_mask == 0);
     assert(learn_target_count() == 3);
