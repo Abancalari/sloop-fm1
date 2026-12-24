@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Convert MIDI (.mid) or text note lists into firmware/src/learn_songs.h.
+"""Convert MIDI (.mid) or text note/chord lists into firmware/src/learn_songs.h.
 
 Pure Python 3 stdlib (zero ML or third-party dependencies).
 Supports:
   - Standard MIDI files (SMF type 0 and 1), including polyphonic piano MIDIs
-  - Simple text note lists (e.g., "Ab4 Eb5 Eb5 F5 R Ab5")
+  - Monophonic (--skyline) or multi-note chord (--chords, up to 4 notes/step) output
+  - Text note lists (e.g., "Ab4 Eb5 Eb5 F5 R Ab5" or chords "C4+E4+G4 [Ab4 C5 Eb5]")
 """
 import argparse
 import re
@@ -14,6 +15,7 @@ import sys
 from pathlib import Path
 
 LEARN_REST = 255
+LEARN_MAX_CHORD = 4
 FM1_WIN_LO = 53  # F3
 FM1_WIN_HI = 79  # G5
 
@@ -85,7 +87,7 @@ def parse_midi(path, track_filter=None):
         p = pos + 8
         tick = 0
         running = 0
-        active = {}  # (ch, note) -> list of start_ticks
+        active = {}
         while p < end:
             delta, p = read_vlq(data, p)
             tick += delta
@@ -131,13 +133,11 @@ def parse_midi(path, track_filter=None):
                         if starts:
                             st = starts.pop(0)
                             raw_notes.append((st, max(1, tick - st), d1, trk))
-        # Close dangling notes
         for (_ch, note), starts in active.items():
             for st in starts:
                 raw_notes.append((st, max(1, tick - st), note, trk))
         pos = pos + 8 + tlen
 
-    # Build tempo map for accurate tick -> ms conversion
     tempo_events.sort(key=lambda x: x[0])
     segs = []
     cur_tick, cur_us, cur_ms = 0, 500000, 0.0
@@ -167,23 +167,46 @@ def parse_midi(path, track_filter=None):
 
 
 def parse_text_notes(path):
+    """Parse text notes/chords: 'Ab4 Eb5 R C4+E4+G4 [Ab4 C5 Eb5]'."""
     text = Path(path).read_text(encoding="utf-8")
-    tokens = re.split(r"[\s,;]+", text.strip())
     out = []
     t = 0.0
-    for tok in tokens:
-        if not tok or tok.startswith("#"):
+    # Strip # comments per line (preserving F#4 sharps inside note tokens)
+    cleaned_lines = []
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("#") or not s:
             continue
-        note = parse_note_token(tok)
-        if note is None:
-            continue
-        out.append((t, 250.0, note, 0))
-        t += 250.0
+        cleaned_lines.append(s)
+    blob = " ".join(cleaned_lines)
+    # Match bracketed chords [...] or single whitespace/comma-separated tokens
+    for m in re.finditer(r"\[([^\]]+)\]|([^\s,;]+)", blob):
+        if m.group(1) is not None:
+            for sub in re.split(r"[\s,+]+", m.group(1).strip()):
+                if sub:
+                    note = parse_note_token(sub)
+                    if note is not None:
+                        out.append((t, 250.0, note, 0))
+            t += 250.0
+        else:
+            tok = m.group(2)
+            if "+" in tok:
+                for sub in tok.split("+"):
+                    note = parse_note_token(sub)
+                    if note is not None:
+                        out.append((t, 250.0, note, 0))
+            else:
+                note = parse_note_token(tok)
+                if note is not None:
+                    out.append((t, 250.0, note, 0))
+            t += 250.0
     return out
 
 
-def filter_notes(events, split_note=60, skyline=False, window_ms=40.0, min_ms=80.0):
-    """Filter raw (start_ms, dur_ms, midi_note, trk) events into clean monophonic sequence."""
+def group_steps(events, split_note=60, skyline=False, chords=False, window_ms=40.0, min_ms=80.0,
+                max_chord=LEARN_MAX_CHORD):
+    """Filter raw (start_ms, dur_ms, midi_note, trk) events into LearnStep tuples:
+    list of (start_ms, dur_ms, [sorted unique midi notes], empty list = rest)."""
     kept = []
     for s_ms, dur_ms, note, _trk in events:
         if note == LEARN_REST:
@@ -195,10 +218,12 @@ def filter_notes(events, split_note=60, skyline=False, window_ms=40.0, min_ms=80
             continue
         kept.append((s_ms, dur_ms, note))
     kept.sort(key=lambda x: (x[0], -x[2]))
-    if not skyline or not kept:
-        return kept
+    if not kept:
+        return []
 
-    # Group notes hitting within window_ms and keep only the highest pitch (skyline)
+    if not skyline and not chords:
+        return [(s, d, [] if n == LEARN_REST else [n]) for s, d, n in kept]
+
     groups = []
     for ev in kept:
         if not groups or (ev[0] - groups[-1][0][0]) > window_ms:
@@ -206,21 +231,43 @@ def filter_notes(events, split_note=60, skyline=False, window_ms=40.0, min_ms=80
         else:
             groups[-1].append(ev)
 
-    sky = []
+    steps = []
     for grp in groups:
         non_rest = [e for e in grp if e[2] != LEARN_REST]
-        if non_rest:
-            sky.append(max(non_rest, key=lambda e: e[2]))
+        if not non_rest:
+            steps.append((grp[0][0], grp[0][1], []))
+            continue
+        if chords:
+            uniq = sorted(set(e[2] for e in non_rest))
+            if len(uniq) > max_chord:
+                # Keep top pitches (melody + upper harmony) if chord exceeds max_chord
+                uniq = uniq[-max_chord:]
+            dur = max(e[1] for e in non_rest)
+            steps.append((non_rest[0][0], dur, uniq))
         else:
-            sky.append(grp[0])
-    return sky
+            top = max(non_rest, key=lambda e: e[2])
+            steps.append((top[0], top[1], [top[2]]))
+    return steps
 
 
-def suggest_transpose(notes, win_lo=FM1_WIN_LO, win_hi=FM1_WIN_HI):
-    pitches = [n for _s, _d, n in notes if n != LEARN_REST]
+def filter_notes(events, split_note=60, skyline=False, window_ms=40.0, min_ms=80.0):
+    """Backward-compatible monophonic helper returning list of (start_ms, dur_ms, midi_note)."""
+    steps = group_steps(events, split_note=split_note, skyline=skyline, chords=False,
+                        window_ms=window_ms, min_ms=min_ms)
+    return [(s, d, notes[0] if notes else LEARN_REST) for s, d, notes in steps]
+
+
+def suggest_transpose(steps, win_lo=FM1_WIN_LO, win_hi=FM1_WIN_HI):
+    pitches = []
+    for item in steps:
+        n = item[2]
+        if isinstance(n, list):
+            pitches.extend(n)
+        elif n != LEARN_REST:
+            pitches.append(n)
     if not pitches:
         return 0, 0
-    best = (0, -1, 0)  # (shift, in_range_count, -abs_shift)
+    best = (0, -1, 0)
     for shift in range(-24, 25):
         in_rng = sum(1 for p in pitches if win_lo <= p + shift <= win_hi)
         cand = (in_rng, -abs(shift))
@@ -234,7 +281,7 @@ def dur_to_units(dur_ms):
 
 
 def sanitize_song_name(raw, fallback):
-    s = re.sub(r"[^A-Za-z0-9 #+\\-]", " ", raw).upper().strip()
+    s = re.sub(r"[^A-Za-z0-9 #+\-]", " ", raw).upper().strip()
     s = re.sub(r"\s+", " ", s)
     return (s or fallback)[:20]
 
@@ -249,35 +296,47 @@ def generate_header(songs):
         "#include <stdint.h>",
         "",
         "#define LEARN_REST 255u",
+        "#define LEARN_MAX_CHORD 4u",
         "",
         "typedef struct {",
-        "    uint8_t midi_note;   /* 0..127, or LEARN_REST (255) for rest / phrase break */",
-        "    uint8_t dur_units;   /* compact quantized length for display only */",
-        "} LearnNote;",
+        "    uint8_t notes[LEARN_MAX_CHORD]; /* 0..127 sorted low->high; unused slots = LEARN_REST */",
+        "    uint8_t count;                  /* 0 = rest, 1 = single note, 2..4 = chord */",
+        "    uint8_t dur_units;              /* compact quantized length for display only */",
+        "} LearnStep;",
         "",
         "typedef struct {",
         "    const char *name;          /* short LCD title */",
         "    uint8_t base_octave_midi;  /* default lowest key pitch (e.g., F3 = 53) */",
         "    uint16_t count;",
-        "    const LearnNote *notes;",
+        "    const LearnStep *steps;",
         "} LearnSong;",
         "",
+        "#define LN1(a, d)             {{(a), LEARN_REST, LEARN_REST, LEARN_REST}, 1u, (d)}",
+        "#define LN2(a, b, d)          {{(a), (b), LEARN_REST, LEARN_REST}, 2u, (d)}",
+        "#define LN3(a, b, c, d)       {{(a), (b), (c), LEARN_REST}, 3u, (d)}",
+        "#define LN4(a, b, c, e, d)    {{(a), (b), (c), (e)}, 4u, (d)}",
+        "#define LNR(d)                {{LEARN_REST, LEARN_REST, LEARN_REST, LEARN_REST}, 0u, (d)}",
+        "",
     ]
-    for i, (name, base_midi, notes) in enumerate(songs):
-        lines.append(f"static const LearnNote LEARN_SONG_{i}_NOTES[] = {{")
-        for _s, dur_ms, midi in notes:
-            if midi == LEARN_REST:
-                lines.append(f"    {{LEARN_REST, {dur_to_units(dur_ms)}u}}, /* REST */")
+    for i, (name, base_midi, steps) in enumerate(songs):
+        lines.append(f"static const LearnStep LEARN_SONG_{i}_STEPS[] = {{")
+        for _s, dur_ms, notes in steps:
+            du = dur_to_units(dur_ms)
+            if not notes:
+                lines.append(f"    LNR({du}u), /* REST */")
             else:
-                lines.append(f"    {{{midi}u, {dur_to_units(dur_ms)}u}}, /* {midi_name(midi)} */")
+                cnt = len(notes)
+                args = ", ".join(f"{n}u" for n in notes)
+                names = " ".join(midi_name(n) for n in notes)
+                lines.append(f"    LN{cnt}({args}, {du}u), /* {names} */")
         lines.append("};")
         lines.append("")
     lines.append("static const LearnSong LEARN_SONGS[] = {")
-    for i, (name, base_midi, notes) in enumerate(songs):
+    for i, (name, base_midi, steps) in enumerate(songs):
         lines.append(
             f'    {{"{name}", {base_midi}u, '
-            f"(uint16_t)(sizeof(LEARN_SONG_{i}_NOTES) / sizeof(LEARN_SONG_{i}_NOTES[0])), "
-            f"LEARN_SONG_{i}_NOTES}},"
+            f"(uint16_t)(sizeof(LEARN_SONG_{i}_STEPS) / sizeof(LEARN_SONG_{i}_STEPS[0])), "
+            f"LEARN_SONG_{i}_STEPS}},"
         )
     lines.append("};")
     lines.append("")
@@ -289,24 +348,28 @@ def generate_header(songs):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Convert MIDI or text note lists into learn_songs.h")
+    ap = argparse.ArgumentParser(description="Convert MIDI or text note/chord lists into learn_songs.h")
     ap.add_argument("inputs", nargs="+", help="Input .mid or .txt files (optional path:TITLE)")
     ap.add_argument("--out", default="firmware/src/learn_songs.h", help="Output C header path")
     ap.add_argument("--track", type=int, default=None, help="Select specific MIDI track index")
     ap.add_argument("--split-note", type=int, default=60, help="Drop notes below MIDI pitch (default: 60 / C4)")
-    ap.add_argument("--skyline", action="store_true", help="Keep only highest pitch per onset window")
-    ap.add_argument("--window-ms", type=float, default=40.0, help="Skyline grouping window in ms (default: 40)")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--skyline", action="store_true", help="Keep only highest pitch per onset window")
+    mode.add_argument("--chords", action="store_true", help="Group simultaneous hits into 2-4 note chord steps")
+    ap.add_argument("--window-ms", type=float, default=40.0, help="Onset grouping window in ms (default: 40)")
     ap.add_argument("--min-ms", type=float, default=80.0, help="Drop notes shorter than ms (default: 80)")
+    ap.add_argument("--max-chord", type=int, default=LEARN_MAX_CHORD, help="Max notes per chord step (default: 4)")
     ap.add_argument("--transpose", type=int, default=0, help="Semitone transpose to bake in (default: 0)")
     ap.add_argument("--auto-transpose", action="store_true", help="Apply suggested transpose into F3..G5")
     ap.add_argument("--base-octave-midi", type=int, default=FM1_WIN_LO, help="Default lowest key MIDI (default: 53 / F3)")
-    ap.add_argument("--max-notes", type=int, default=256, help="Max notes per song (default: 256)")
+    ap.add_argument("--max-steps", type=int, default=256, help="Max steps per song (default: 256)")
     args = ap.parse_args(argv)
 
     win_lo = args.base_octave_midi
     win_hi = win_lo + 26
     songs = []
     total_bytes = 0
+    max_chord = max(1, min(LEARN_MAX_CHORD, args.max_chord))
 
     for spec in args.inputs:
         if ":" in spec and not Path(spec).exists():
@@ -319,33 +382,36 @@ def main(argv=None):
             raw = parse_midi(path, track_filter=args.track)
         else:
             raw = parse_text_notes(path)
-        filtered = filter_notes(
+        steps = group_steps(
             raw,
             split_note=args.split_note,
             skyline=args.skyline,
+            chords=args.chords,
             window_ms=args.window_ms,
             min_ms=args.min_ms,
+            max_chord=max_chord,
         )
-        sug_shift, _sug_oor = suggest_transpose(filtered, win_lo, win_hi)
+        sug_shift, _sug_oor = suggest_transpose(steps, win_lo, win_hi)
         shift = sug_shift if args.auto_transpose else args.transpose
         baked = []
-        for s_ms, dur_ms, note in filtered[: args.max_notes]:
-            if note == LEARN_REST:
-                baked.append((s_ms, dur_ms, note))
+        for s_ms, dur_ms, notes in steps[: args.max_steps]:
+            if not notes:
+                baked.append((s_ms, dur_ms, []))
             else:
-                baked.append((s_ms, dur_ms, max(0, min(127, note + shift))))
+                baked.append((s_ms, dur_ms, [max(0, min(127, n + shift)) for n in notes]))
 
-        pitches = [n for _s, _d, n in baked if n != LEARN_REST]
+        pitches = [n for _s, _d, ns in baked for n in ns]
+        chord_cnt = sum(1 for _s, _d, ns in baked if len(ns) > 1)
         if pitches:
             span = f"{midi_name(min(pitches))}..{midi_name(max(pitches))}"
             oor = sum(1 for n in pitches if n < win_lo or n > win_hi)
         else:
             span = "EMPTY"
             oor = 0
-        est_bytes = len(baked) * 2 + 12 + len(name) + 1
+        est_bytes = len(baked) * 6 + 12 + len(name) + 1
         total_bytes += est_bytes
         print(
-            f"{name}: {len(baked)} notes, ~{est_bytes} B flash, span {span}, "
+            f"{name}: {len(baked)} steps ({chord_cnt} chords), ~{est_bytes} B flash, span {span}, "
             f"out-of-range {oor} (vs {midi_name(win_lo)}..{midi_name(win_hi)}), "
             f"suggested --transpose {sug_shift:+d}"
         )
