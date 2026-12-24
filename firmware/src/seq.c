@@ -2309,7 +2309,7 @@ static void key_down(uint32_t k)
             input_on(t, kb_nt[k][i], 100);
 #if FELUCCA_LEARN
             if (learn_is_active()) /* LEARN */
-                learn_on_note((uint8_t)kb_nt[k][i]);
+                learn_on_note((uint8_t)kb_nt[k][i], fm1_ms);
 #endif
             in_chord = 0;
             midi_out_note(mc, (uint32_t)kb_nt[k][i], 100u);

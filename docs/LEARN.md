@@ -3,7 +3,7 @@
 A minimal-diff, zero-heap Follow-Me song trainer compiled directly into SLOOP (`FELUCCA_LEARN=1`).
 Songs live as tiny `const` arrays in [`firmware/src/learn_songs.h`](../firmware/src/learn_songs.h) — no user flash format (`FUN5`) changes, no `malloc`, and no runtime MIDI parser on the FM-1.
 
-Each step holds **0** (rest), **1** (single note), or **2–4** (chord) MIDI notes.
+Each step holds **0** (rest, auto-skipped), **1** (single note), or **2–4** (chord) MIDI notes.
 
 ## Using Follow-Me Mode on the FM-1
 
@@ -12,9 +12,14 @@ Each step holds **0** (rest), **1** (single note), or **2–4** (chord) MIDI not
 3. Go to **`LIGHTS`** → **`LEARN`** (4th row, below `NOTES`) and press **`OCT+`** (or turn **`KNOB 4`** clockwise).
 4. Press the lit key(s). Your synth preset plays normally so you hear every note and mistake live.
 
-### Multi-Note Chord Steps
-- All remaining unmatched notes in the current chord light up simultaneously on the keybed and display on the LCD (unmatched bright, matched dim) with a `CHORD k/n` counter.
-- **Sticky chord matching:** as each matching key is pressed (together as a real chord, or one finger at a time on a touch emulator like `fm1-emu`), its LED turns off and it is ticked off. Re-hitting an already-matched note in the current chord does **not** count as a mistake. Once every note in the chord is matched, the trainer advances to the next step.
+### Hold-Duration Countdown Bar
+- Once all notes of the current step are matched, the step stays on screen highlighted (`HOLD`) while the countdown bar drains from full to empty over `hold_ms = dur_units × 15000 / learn_bpm` (at `120 BPM`, `1 unit = 125 ms`).
+- Timer runs from the match hit (works cleanly on both hardware and touchscreen emulators like `fm1-emu`). When the bar hits 0, the next step lights up automatically.
+- Key LEDs turn off and stray note-ons are ignored while the bar drains.
+
+### Chord Simultaneity (`KNOB 4`)
+- **`SEQ`** *(default)*: sticky mode — press chord notes in any order at your own pace (ideal for learning shapes or tapping on a tablet). Re-hitting an already-matched note does not count as a mistake.
+- **`400MS` / `200MS` / `100MS` / `50MS` / `25MS`**: all notes of a chord must land within the selected window of the first matched note. If too slow, the screen flashes `TOO SLOW`, increments `MISS`, and resets (or starts fresh from your late matching note).
 
 ### Controls inside `LEARN`
 | Control | Action |
@@ -22,6 +27,8 @@ Each step holds **0** (rest), **1** (single note), or **2–4** (chord) MIDI not
 | **`KNOB 1`** | Select song |
 | **`KNOB 2`** | Transpose (`-12` .. `+12` semitones) |
 | **`KNOB 3`** | Toggle match mode: `STRICT` (exact octave) ↔ `FOLD` (any octave of pitch class) |
+| **`KNOB 4`** | Chord sync strictness (`SEQ`, `400MS`, `200MS`, `100MS`, `50MS`, `25MS`) |
+| **`SELECT`** | Dedicated Learn practice BPM (`40..200`, default `100`; does not modify project BPM) |
 | **`OCT-` / `OCT+`** | Shift keyboard octave window (`-3` .. `+3`; press both to reset to `0`) |
 | **`EDIT`** | Restart current song |
 | **`HOME`** | Exit Learn mode back to SLOOP without changing presets or sequencer state |
@@ -57,20 +64,13 @@ Flags:
 
 Each run prints step count, chord count, estimated flash bytes (`~6 B` per step), pitch span, out-of-range note count, and a suggested `--transpose` value.
 
-### Optional Upstream Audio-to-MIDI Workflow
-When starting from an audio recording instead of a clean MIDI file:
-1. Isolate the lead/piano stem (e.g., using **Demucs**).
-2. Transcribe the isolated stem to `.mid` using **Spotify Basic Pitch**.
-3. Pass the `.mid` through `tools/melody_to_learn.py` with `--chords` (for right-hand voicings) or `--skyline` (for single-note melody).
-4. Commit the updated `learn_songs.h` and trigger the **Build & Release SLOOP Firmware** GitHub Actions workflow (or push a `v*` tag like `v2.9-learn2`).
-
 ---
 
 ## Releasing for FM-1 Flasher
 
 ```sh
-git tag v2.9-learn2
-git push fork v2.9-learn2
+git tag v2.9-learn4
+git push fork v2.9-learn4
 ```
 
-Remember that `tools/build.py --release` requires single-digit `X.Y` or `X.Y-suffix` (e.g., `2.9-learn2`, not `2.8.5`).
+Remember that `tools/build.py --release` requires single-digit `X.Y` or `X.Y-suffix` (e.g., `2.9-learn4`, not `2.8.5`).
