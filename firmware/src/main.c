@@ -174,8 +174,14 @@ UI_SMALL static void felucca_init(void)
         track_t *t = &trk[i];
         track_defaults(t);
         if (i < NPART) {
+#if FELUCCA_LEARN
+            /* LEARN: default Track 1 on fresh boot to SAMPLE GRAND PNO (polyphonic CC0 piano) */
+            set_engine_of(t, i == 0u ? 4u : TRK_DEF[i][0]);
+            apply_preset_to(t, i == 0u ? 0u : TRK_DEF[i][1]);
+#else
             set_engine_of(t, TRK_DEF[i][0]);
             apply_preset_to(t, TRK_DEF[i][1]);   /* with its sends */
+#endif
             t->engine = t->eng_req;
         }
         track_defaults_steps(t);              /* the sequencers start empty */
