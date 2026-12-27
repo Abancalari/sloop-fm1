@@ -75,10 +75,58 @@ static const LearnStep LEARN_SONG_2_STEPS[] = {
     LN3(72u, 75u, 80u, 4u), /* Ab/C:   C5 D#5 G#5 (crosses G5: tests OCT+) */
 };
 
+/* Song 4: La Vie en Rose right-hand (C major, 4/4, ♩ = 76 Swing, 20 bars).
+ * 1 dur_unit = 1 sixteenth note (16 units/bar). Range: B3(59)..E5(76),
+ * fits default F3(53)..G5(79) with no octave shifts needed.
+ * Note: Bar 16 last two notes and Bar 20 whole note have fermatas on sheet. */
+static const LearnStep LEARN_SONG_3_STEPS[] = {
+    /* Bar 1: C5. B4 A4 G4 E4 C5 */
+    LN1(72u, 6u), LN1(71u, 2u), LN1(69u, 2u), LN1(67u, 2u), LN1(64u, 2u), LN1(72u, 2u),
+    /* Bar 2: B4. A4 G4 E4 C4 B4 */
+    LN1(71u, 6u), LN1(69u, 2u), LN1(67u, 2u), LN1(64u, 2u), LN1(60u, 2u), LN1(71u, 2u),
+    /* Bar 3: A4. G4 E4 B3 C4 B4 */
+    LN1(69u, 6u), LN1(67u, 2u), LN1(64u, 2u), LN1(59u, 2u), LN1(60u, 2u), LN1(71u, 2u),
+    /* Bar 4: A4 G4 (half notes) */
+    LN1(69u, 8u), LN1(67u, 8u),
+    /* Bar 5: C5. B4 A4 G4 F4 C5 */
+    LN1(72u, 6u), LN1(71u, 2u), LN1(69u, 2u), LN1(67u, 2u), LN1(65u, 2u), LN1(72u, 2u),
+    /* Bar 6: B4. A4 G4 F4 D4 B4 */
+    LN1(71u, 6u), LN1(69u, 2u), LN1(67u, 2u), LN1(65u, 2u), LN1(62u, 2u), LN1(71u, 2u),
+    /* Bar 7: A4. G4 F4 C#4 D4 B4 */
+    LN1(69u, 6u), LN1(67u, 2u), LN1(65u, 2u), LN1(61u, 2u), LN1(62u, 2u), LN1(71u, 2u),
+    /* Bar 8: A4 G4 (half notes) */
+    LN1(69u, 8u), LN1(67u, 8u),
+    /* Bar 9: C5. B4 A4 G4 E4 C5 */
+    LN1(72u, 6u), LN1(71u, 2u), LN1(69u, 2u), LN1(67u, 2u), LN1(64u, 2u), LN1(72u, 2u),
+    /* Bar 10: B4. A4 G4 E4 C4 B4 */
+    LN1(71u, 6u), LN1(69u, 2u), LN1(67u, 2u), LN1(64u, 2u), LN1(60u, 2u), LN1(71u, 2u),
+    /* Bar 11: A4. G4 E4 B3 C4 C4 */
+    LN1(69u, 6u), LN1(67u, 2u), LN1(64u, 2u), LN1(59u, 2u), LN1(60u, 2u), LN1(60u, 2u),
+    /* Bar 12: C5 C5 (half notes) */
+    LN1(72u, 8u), LN1(72u, 8u),
+    /* Bar 13: D5(8) D5(4) C5(8) D5(4~8) D5(16) C5(16) */
+    LN1(74u, 2u), LN1(74u, 4u), LN1(72u, 2u), LN1(74u, 6u), LN1(74u, 1u), LN1(72u, 1u),
+    /* Bar 14: D5(4) D5(16) C5(16) G4(8~2) */
+    LN1(74u, 4u), LN1(74u, 1u), LN1(72u, 1u), LN1(67u, 10u),
+    /* Bar 15: D5(8) D5(4) C5(8) D5(4~8) D5(16) C5(16) */
+    LN1(74u, 2u), LN1(74u, 4u), LN1(72u, 2u), LN1(74u, 6u), LN1(74u, 1u), LN1(72u, 1u),
+    /* Bar 16: D5(8) C5(8) A4(8) C5(8) E5(4, fermata) D5(4, fermata) */
+    LN1(74u, 2u), LN1(72u, 2u), LN1(69u, 2u), LN1(72u, 2u), LN1(76u, 4u), LN1(74u, 4u),
+    /* Bar 17: C5. B4 A4 G4 E4 C5 */
+    LN1(72u, 6u), LN1(71u, 2u), LN1(69u, 2u), LN1(67u, 2u), LN1(64u, 2u), LN1(72u, 2u),
+    /* Bar 18: B4. A4 G4 E4 C4 B4 */
+    LN1(71u, 6u), LN1(69u, 2u), LN1(67u, 2u), LN1(64u, 2u), LN1(60u, 2u), LN1(71u, 2u),
+    /* Bar 19: A4 G4 A4 B4 (quarters) */
+    LN1(69u, 4u), LN1(67u, 4u), LN1(69u, 4u), LN1(71u, 4u),
+    /* Bar 20: C5 (whole note, fermata) */
+    LN1(72u, 16u),
+};
+
 static const LearnSong LEARN_SONGS[] = {
     {"C MAJOR SCALE",  53u, (uint16_t)(sizeof(LEARN_SONG_0_STEPS) / sizeof(LEARN_SONG_0_STEPS[0])), LEARN_SONG_0_STEPS},
     {"LINUS RH",       53u, (uint16_t)(sizeof(LEARN_SONG_1_STEPS) / sizeof(LEARN_SONG_1_STEPS[0])), LEARN_SONG_1_STEPS},
     {"CHORD VOICINGS", 53u, (uint16_t)(sizeof(LEARN_SONG_2_STEPS) / sizeof(LEARN_SONG_2_STEPS[0])), LEARN_SONG_2_STEPS},
+    {"LA VIE EN ROSE", 53u, (uint16_t)(sizeof(LEARN_SONG_3_STEPS) / sizeof(LEARN_SONG_3_STEPS[0])), LEARN_SONG_3_STEPS},
 };
 
 #define LEARN_SONG_COUNT (sizeof(LEARN_SONGS) / sizeof(LEARN_SONGS[0]))

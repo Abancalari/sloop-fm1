@@ -202,6 +202,29 @@ int main(void)
     learn_tick(t_ms);
     assert(learn_st.completed == 1);
 
+    /* Song 3: LA VIE EN ROSE (C major, 20 bars = 320 sixteenth units, all inside F3..G5) */
+    learn_toggle_fold();
+    assert(learn_st.fold_octaves == 0u);
+    assert(LEARN_SONG_COUNT == 4u);
+    learn_select_song(1);
+    assert(learn_st.song_idx == 3 && learn_st.step_idx == 0 && !learn_st.completed);
+    assert(strcmp(LEARN_SONGS[3].name, "LA VIE EN ROSE") == 0);
+    {
+        uint32_t total_units = 0u, steps = 0u;
+        while (!learn_st.completed) {
+            int n = learn_target_midi();
+            const LearnStep *st = learn_cur_step();
+            assert(st != 0 && learn_target_count() == 1);
+            assert(n >= 53 && n <= 79);
+            learn_window_info_all(53, 79, &dir_mask, &kmask);
+            assert(dir_mask == 0 && kmask == (1u << (n - 53)));
+            total_units += st->dur_units;
+            play_and_hold((uint8_t)n);
+            steps++;
+        }
+        assert(steps == 99u && total_units == 320u && learn_st.mistakes == 0);
+    }
+
     learn_exit();
     assert(!learn_is_active());
 
