@@ -124,10 +124,51 @@ static const LearnStep LEARN_SONG_2_STEPS[] = {
     LN1(69u, 2u), LN1(67u, 2u), LN1(64u, 2u), LN1(62u, 2u), LN1(64u, 8u),
 };
 
+/* Song 4: Ripple (Grateful Dead, arr. Painter of Music, 4/4, ♩ = 125 Swing).
+ * 30 bars, ties combined, rests omitted. 1 dur_unit = 1 sixteenth note.
+ * Key: G major (melody uses no F/F#). Range: A3(57)..C5(72), all white keys,
+ * fits default F3(53)..G5(79) with no octave shifts needed. */
+static const LearnStep LEARN_SONG_3_STEPS[] = {
+    /* Bars 1-2: B3 A3 B3 C4 D4(tied) */
+    LN1(59u, 2u), LN1(57u, 2u), LN1(59u, 4u), LN1(60u, 2u), LN1(62u, 10u),
+    /* Bars 3-5: G4 B4 A4 B4 | G4 D4 E4(tied) | D4 E4 */
+    LN1(67u, 4u), LN1(71u, 2u), LN1(69u, 4u), LN1(71u, 2u),
+    LN1(67u, 8u), LN1(62u, 2u), LN1(64u, 8u), LN1(62u, 2u), LN1(64u, 4u),
+    /* Bars 6-10: G4 G4 A4 | G4 D4 E4 G4(tied) | G4 E4 D4(tied) | B3 B3 C4 D4(tied) */
+    LN1(67u, 8u), LN1(67u, 2u), LN1(69u, 2u),
+    LN1(67u, 8u), LN1(62u, 2u), LN1(64u, 4u), LN1(67u, 6u),
+    LN1(67u, 2u), LN1(64u, 4u), LN1(62u, 6u),
+    LN1(59u, 4u), LN1(59u, 2u), LN1(60u, 4u), LN1(62u, 6u),
+    /* Bars 11-15: G4 G4 B4 A4 B4 | G4 D4 E4(tied) | G4 A4 B4(tied) | B4 C5 A4(tied) */
+    LN1(67u, 2u), LN1(67u, 2u), LN1(71u, 2u), LN1(69u, 4u), LN1(71u, 2u),
+    LN1(67u, 8u), LN1(62u, 2u), LN1(64u, 8u),
+    LN1(67u, 2u), LN1(69u, 2u), LN1(71u, 10u),
+    LN1(71u, 2u), LN1(72u, 4u), LN1(69u, 6u),
+    /* Bars 16-17: E4 G4 G4 A4 G4(tied) */
+    LN1(64u, 2u), LN1(67u, 6u), LN1(67u, 2u), LN1(69u, 4u), LN1(67u, 6u),
+    /* Bars 18-19: B3 B3 B3 C4 D4(tied) */
+    LN1(59u, 2u), LN1(59u, 2u), LN1(59u, 4u), LN1(60u, 2u), LN1(62u, 6u),
+    /* Bars 20-22: G4 G4 B4 A4 B4(tied) | G4 D4 E4(tied) */
+    LN1(67u, 2u), LN1(67u, 2u), LN1(71u, 2u), LN1(69u, 4u), LN1(71u, 4u),
+    LN1(67u, 6u), LN1(62u, 2u), LN1(64u, 8u),
+    /* Bars 22-25: D4 E4 G4(tied) | A4 G4(tied) | D4 E4 G4(tied) | E4 D4(tied) */
+    LN1(62u, 2u), LN1(64u, 2u), LN1(67u, 6u),
+    LN1(69u, 2u), LN1(67u, 6u),
+    LN1(62u, 4u), LN1(64u, 2u), LN1(67u, 6u),
+    LN1(64u, 6u), LN1(62u, 6u),
+    /* Bars 26-27: B3 B3 B3 C4 D4(tied) */
+    LN1(59u, 2u), LN1(59u, 2u), LN1(59u, 2u), LN1(60u, 4u), LN1(62u, 6u),
+    /* Bars 28-30: G4 B4 A4 B4(tied) | G4 D4 E4(tied) | G4 A4 B4 */
+    LN1(67u, 4u), LN1(71u, 2u), LN1(69u, 4u), LN1(71u, 4u),
+    LN1(67u, 6u), LN1(62u, 2u), LN1(64u, 8u),
+    LN1(67u, 2u), LN1(69u, 2u), LN1(71u, 2u),
+};
+
 static const LearnSong LEARN_SONGS[] = {
     {"LINUS RH",       53u, (uint16_t)(sizeof(LEARN_SONG_0_STEPS) / sizeof(LEARN_SONG_0_STEPS[0])), LEARN_SONG_0_STEPS},
     {"LA VIE EN ROSE", 53u, (uint16_t)(sizeof(LEARN_SONG_1_STEPS) / sizeof(LEARN_SONG_1_STEPS[0])), LEARN_SONG_1_STEPS},
     {"PINK PANTHER",   53u, (uint16_t)(sizeof(LEARN_SONG_2_STEPS) / sizeof(LEARN_SONG_2_STEPS[0])), LEARN_SONG_2_STEPS},
+    {"RIPPLE",         53u, (uint16_t)(sizeof(LEARN_SONG_3_STEPS) / sizeof(LEARN_SONG_3_STEPS[0])), LEARN_SONG_3_STEPS},
 };
 
 #define LEARN_SONG_COUNT (sizeof(LEARN_SONGS) / sizeof(LEARN_SONGS[0]))

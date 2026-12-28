@@ -29,7 +29,7 @@ int main(void)
 
     /* Initial state */
     assert(!learn_is_active());
-    assert(LEARN_SONG_COUNT == 3u);
+    assert(LEARN_SONG_COUNT == 4u);
     learn_enter();
     assert(learn_is_active());
     assert(learn_st.song_idx == 0);
@@ -219,6 +219,24 @@ int main(void)
             steps++;
         }
         assert(steps == 52u && learn_st.mistakes == 0);
+    }
+
+    /* Song 3: RIPPLE (G major, 30 bars, 85 steps, all white keys A3..C5 inside F3..G5) */
+    learn_select_song(1);
+    assert(learn_st.song_idx == 3 && learn_st.step_idx == 0 && !learn_st.completed);
+    assert(strcmp(LEARN_SONGS[3].name, "RIPPLE") == 0);
+    {
+        uint32_t steps = 0u;
+        while (!learn_st.completed) {
+            int n = learn_target_midi();
+            assert(learn_target_count() == 1);
+            assert(n >= 57 && n <= 72);
+            learn_window_info_all(53, 79, &dir_mask, &kmask);
+            assert(dir_mask == 0 && kmask == (1u << (n - 53)));
+            play_and_hold((uint8_t)n);
+            steps++;
+        }
+        assert(steps == 85u && learn_st.mistakes == 0);
     }
 
     learn_exit();
