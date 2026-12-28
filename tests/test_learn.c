@@ -29,6 +29,7 @@ int main(void)
 
     /* Initial state */
     assert(!learn_is_active());
+    assert(LEARN_SONG_COUNT == 3u);
     learn_enter();
     assert(learn_is_active());
     assert(learn_st.song_idx == 0);
@@ -40,71 +41,51 @@ int main(void)
     assert(!learn_st.holding);
     assert(!learn_st.completed);
 
-    /* Song 0: C MAJOR SCALE (C4..C5 = 60..72, dur_units=4 -> 600ms at 100 BPM) */
-    assert(learn_target_count() == 1);
-    assert(learn_target_midi() == 60);
-    assert(learn_hold_ms() == 600u);
+    /* Note name formatting */
     learn_note_name(60, nb, sizeof nb);
     assert(strcmp(nb, "C4") == 0);
     learn_note_name(75, nb, sizeof nb);
     assert(strcmp(nb, "D#5") == 0);
 
-    /* Exact match holds then advances; wrong note holds and increments mistakes */
-    learn_on_note(61, t_ms);
-    assert(learn_st.step_idx == 0 && learn_st.mistakes == 1 && learn_st.last_wrong_midi == 61);
-
-    /* STRICT mode rejects wrong octave */
-    learn_on_note(72, t_ms);
-    assert(learn_st.step_idx == 0 && learn_st.mistakes == 2 && learn_st.last_wrong_midi == 72);
-
-    /* FOLD mode accepts same pitch class, enters hold bar, drains, then advances */
-    learn_toggle_fold();
-    assert(learn_st.fold_octaves == 1);
-    learn_window_info(53, 79, &dir, &key);
-    assert(dir == 0 && key == (60 - 53));
-    learn_on_note(72, t_ms);
-    assert(learn_st.holding == 1 && learn_st.step_idx == 0);
-    assert(learn_st.last_wrong_midi == LEARN_NO_WRONG);
-    /* LEDs clear during hold */
-    learn_window_info_all(53, 79, &dir_mask, &kmask);
-    assert(dir_mask == 0 && kmask == 0u);
-    /* Halfway through hold: remaining is 300ms, still on step 0, note-ons ignored */
-    t_ms += 300u;
-    assert(learn_hold_remaining_ms(t_ms) == 300u);
-    learn_tick(t_ms);
-    assert(learn_st.holding == 1 && learn_st.step_idx == 0);
-    learn_on_note(61, t_ms);
-    assert(learn_st.mistakes == 2); /* no mistake during hold */
-    /* Finish hold -> advances to step 1 */
-    t_ms += 300u;
-    learn_tick(t_ms);
-    assert(learn_st.holding == 0 && learn_st.step_idx == 1);
-    learn_toggle_fold();
-
-    /* BPM scaling test: 120 BPM with dur_units=4 -> 500ms */
-    learn_adjust_bpm(20);
-    assert(learn_st.learn_bpm == 120);
-    assert(learn_hold_ms() == 500u);
-    learn_adjust_bpm(-20);
-    assert(learn_st.learn_bpm == 100);
-
-    /* Complete C major scale with hold-then-advance */
-    learn_restart();
-    {
-        const uint8_t seq[8] = {60, 62, 64, 65, 67, 69, 71, 72};
-        uint32_t i;
-        for (i = 0; i < 8u; i++) {
-            assert(learn_target_midi() == seq[i]);
-            play_and_hold(seq[i]);
-        }
-    }
-    assert(learn_st.completed == 1 && learn_target_midi() == -1);
-
-    /* Song 1: LINUS RH (Ab major double-stops, auto-skips rest at step 8) */
-    learn_select_song(1);
-    assert(learn_st.song_idx == 1 && learn_st.step_idx == 0 && learn_target_count() == 2);
+    /* Song 0: LINUS RH (Ab major double-stops, auto-skips rest at step 8) */
+    assert(strcmp(LEARN_SONGS[0].name, "LINUS RH") == 0);
+    assert(learn_target_count() == 2);
     learn_window_info_all(53, 79, &dir_mask, &kmask);
     assert(dir_mask == 0 && kmask == ((1u << (60 - 53)) | (1u << (68 - 53))));
+
+    /* Out-of-order hit, re-hit ignored, wrong note increments mistakes */
+    learn_on_note(68, t_ms);
+    learn_on_note(68, t_ms); /* re-hit ignored */
+    assert(learn_st.mistakes == 0 && learn_st.hit_mask == 2u);
+    learn_on_note(66, t_ms); /* wrong note */
+    assert(learn_st.mistakes == 1 && learn_st.last_wrong_midi == 66);
+    learn_on_note(60, t_ms);
+    assert(learn_st.holding == 1u);
+    t_ms += learn_hold_ms();
+    learn_tick(t_ms);
+    assert(learn_st.step_idx == 1 && learn_st.hit_mask == 0);
+
+    /* OCT- and OCT+ both flagged on split window */
+    learn_restart();
+    learn_window_info_all(61, 67, &dir_mask, &kmask);
+    assert(dir_mask == (LEARN_DIR_DN | LEARN_DIR_UP) && kmask == 0u);
+
+    /* FOLD mode completes double-stop from wrong octaves */
+    learn_toggle_fold();
+    assert(learn_st.fold_octaves == 1u);
+    learn_window_info(53, 79, &dir, &key);
+    assert(dir == 0 && key == (60 - 53));
+    learn_on_note(72, t_ms); /* C5 folds to C4 */
+    learn_on_note(56, t_ms); /* G#3 folds to G#4 */
+    assert(learn_st.holding == 1u && learn_st.last_wrong_midi == LEARN_NO_WRONG);
+    t_ms += learn_hold_ms();
+    learn_tick(t_ms);
+    assert(learn_st.step_idx == 1);
+    learn_toggle_fold();
+    assert(learn_st.fold_octaves == 0u);
+
+    /* Full STRICT playthrough of LINUS RH */
+    learn_restart();
     {
         const uint8_t dyads[14][2] = {
             {60, 68}, {63, 70}, {68, 72}, {68, 72},
@@ -170,45 +151,42 @@ int main(void)
         learn_adjust_sync(-1);
     assert(learn_sync_ms() == 0u);
 
-    /* Song 2: CHORD VOICINGS (multi-note chords, out-of-order, re-hit ignored, OCT+/-, FOLD) */
+    /* Song 1: LA VIE EN ROSE (C major, 20 bars = 320 sixteenth units, all inside F3..G5) */
     learn_select_song(1);
-    assert(learn_st.song_idx == 2 && learn_st.step_idx == 0 && learn_st.hit_mask == 0);
-    assert(learn_target_count() == 3);
-    learn_on_note(64, t_ms);
-    learn_on_note(64, t_ms); /* re-hit ignored */
-    assert(learn_st.mistakes == 0);
-    learn_on_note(66, t_ms); /* wrong note */
-    assert(learn_st.mistakes == 1 && learn_st.last_wrong_midi == 66);
+    assert(learn_st.song_idx == 1 && learn_st.step_idx == 0 && !learn_st.completed);
+    assert(strcmp(LEARN_SONGS[1].name, "LA VIE EN ROSE") == 0);
+    assert(learn_target_midi() == 72 && learn_hold_ms() == 900u); /* dur_units=6 at 100 BPM */
+
+    /* Wrong note + STRICT rejects wrong octave */
+    learn_on_note(61, t_ms);
+    assert(learn_st.step_idx == 0 && learn_st.mistakes == 1 && learn_st.last_wrong_midi == 61);
     learn_on_note(60, t_ms);
-    learn_on_note(67, t_ms);
-    assert(learn_st.holding == 1u);
-    t_ms += learn_hold_ms();
-    learn_tick(t_ms);
-    assert(learn_st.step_idx == 1 && learn_st.hit_mask == 0);
+    assert(learn_st.step_idx == 0 && learn_st.mistakes == 2 && learn_st.last_wrong_midi == 60);
 
-    /* OCT- and OCT+ both flagged on split chord */
-    learn_st.step_idx = 7;
-    learn_clear_step_state();
-    learn_window_info_all(74, 78, &dir_mask, &kmask);
-    assert(dir_mask == (LEARN_DIR_DN | LEARN_DIR_UP) && kmask == (1u << (75 - 74)));
-
-    /* FOLD mode completes chord */
+    /* FOLD accepts C4 for C5, enters hold bar, LEDs clear, ignores stray notes, drains, advances */
     learn_toggle_fold();
     learn_on_note(60, t_ms);
-    learn_on_note(63, t_ms);
-    learn_on_note(68, t_ms);
-    assert(learn_st.holding == 1u);
-    t_ms += learn_hold_ms();
+    assert(learn_st.holding == 1u && learn_st.step_idx == 0 && learn_st.last_wrong_midi == LEARN_NO_WRONG);
+    learn_window_info_all(53, 79, &dir_mask, &kmask);
+    assert(dir_mask == 0 && kmask == 0u);
+    t_ms += 450u;
+    assert(learn_hold_remaining_ms(t_ms) == 450u);
     learn_tick(t_ms);
-    assert(learn_st.completed == 1);
-
-    /* Song 3: LA VIE EN ROSE (C major, 20 bars = 320 sixteenth units, all inside F3..G5) */
+    learn_on_note(61, t_ms);
+    assert(learn_st.holding == 1u && learn_st.mistakes == 2);
+    t_ms += 450u;
+    learn_tick(t_ms);
+    assert(learn_st.holding == 0u && learn_st.step_idx == 1);
     learn_toggle_fold();
-    assert(learn_st.fold_octaves == 0u);
-    assert(LEARN_SONG_COUNT == 5u);
-    learn_select_song(1);
-    assert(learn_st.song_idx == 3 && learn_st.step_idx == 0 && !learn_st.completed);
-    assert(strcmp(LEARN_SONGS[3].name, "LA VIE EN ROSE") == 0);
+
+    /* BPM scaling test: 120 BPM with dur_units=6 -> 750ms */
+    learn_restart();
+    learn_adjust_bpm(20);
+    assert(learn_st.learn_bpm == 120 && learn_hold_ms() == 750u);
+    learn_adjust_bpm(-20);
+    assert(learn_st.learn_bpm == 100);
+
+    /* Full STRICT playthrough of LA VIE EN ROSE */
     {
         uint32_t total_units = 0u, steps = 0u;
         while (!learn_st.completed) {
@@ -225,10 +203,10 @@ int main(void)
         assert(steps == 99u && total_units == 320u && learn_st.mistakes == 0);
     }
 
-    /* Song 4: PINK PANTHER (E minor, 52 steps, D4..E5, all inside F3..G5) */
+    /* Song 2: PINK PANTHER (E minor, 52 steps, D4..E5, all inside F3..G5) */
     learn_select_song(1);
-    assert(learn_st.song_idx == 4 && learn_st.step_idx == 0 && !learn_st.completed);
-    assert(strcmp(LEARN_SONGS[4].name, "PINK PANTHER") == 0);
+    assert(learn_st.song_idx == 2 && learn_st.step_idx == 0 && !learn_st.completed);
+    assert(strcmp(LEARN_SONGS[2].name, "PINK PANTHER") == 0);
     {
         uint32_t steps = 0u;
         while (!learn_st.completed) {

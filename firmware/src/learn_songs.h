@@ -28,22 +28,10 @@ typedef struct {
 #define LN4(a, b, c, e, d)    {{(a), (b), (c), (e)}, 4u, (d)}
 #define LNR(d)                {{LEARN_REST, LEARN_REST, LEARN_REST, LEARN_REST}, 0u, (d)}
 
-/* Song 1: 1-octave C major scale smoke test (all white keys, C4..C5) */
-static const LearnStep LEARN_SONG_0_STEPS[] = {
-    LN1(60u, 4u), /* C4 */
-    LN1(62u, 4u), /* D4 */
-    LN1(64u, 4u), /* E4 */
-    LN1(65u, 4u), /* F4 */
-    LN1(67u, 4u), /* G4 */
-    LN1(69u, 4u), /* A4 */
-    LN1(71u, 4u), /* B4 */
-    LN1(72u, 4u), /* C5 */
-};
-
-/* Song 2: Linus and Lucy right-hand A-section rocking double-stops (Ab major).
+/* Song 1: Linus and Lucy right-hand A-section rocking double-stops (Ab major).
  * Hand position: 1=C4(60), 2=Eb4(63), 3=Ab4(68), 4=Bb4(70), 5=C5(72).
  * Note: FM-1 FONT_L displays sharps (G#=Ab, A#=Bb, D#=Eb). */
-static const LearnStep LEARN_SONG_1_STEPS[] = {
+static const LearnStep LEARN_SONG_0_STEPS[] = {
     /* Main cycle: 1 -> 2 -> 3 -> 3 -> 2 -> 1 -> 2 -> 1 */
     LN2(60u, 68u, 2u), /* Pos 1: C4  + Ab4 (G#4) */
     LN2(63u, 70u, 2u), /* Pos 2: Eb4 + Bb4 (D#4 A#4) */
@@ -63,23 +51,11 @@ static const LearnStep LEARN_SONG_1_STEPS[] = {
     LN2(63u, 70u, 4u), /* Eb4 + Bb4 (D#4 A#4) */
 };
 
-/* Song 3: Multi-note chord smoke test (triads + dyads + black keys + OCT+ chord) */
-static const LearnStep LEARN_SONG_2_STEPS[] = {
-    LN3(60u, 64u, 67u, 4u), /* C maj:  C4 E4 G4 */
-    LN3(65u, 69u, 72u, 4u), /* F maj:  F4 A4 C5 */
-    LN3(67u, 71u, 74u, 4u), /* G maj:  G4 B4 D5 */
-    LN3(60u, 64u, 67u, 4u), /* C maj:  C4 E4 G4 */
-    LN3(68u, 72u, 75u, 4u), /* Ab maj: G#4 C5 D#5 */
-    LN3(61u, 65u, 68u, 4u), /* Db maj: C#4 F4 G#4 */
-    LN2(63u, 70u, 4u),      /* Eb dyad: D#4 A#4 */
-    LN3(72u, 75u, 80u, 4u), /* Ab/C:   C5 D#5 G#5 (crosses G5: tests OCT+) */
-};
-
-/* Song 4: La Vie en Rose right-hand (C major, 4/4, ♩ = 76 Swing, 20 bars).
+/* Song 2: La Vie en Rose right-hand (C major, 4/4, ♩ = 76 Swing, 20 bars).
  * 1 dur_unit = 1 sixteenth note (16 units/bar). Range: B3(59)..E5(76),
  * fits default F3(53)..G5(79) with no octave shifts needed.
  * Note: Bar 16 last two notes and Bar 20 whole note have fermatas on sheet. */
-static const LearnStep LEARN_SONG_3_STEPS[] = {
+static const LearnStep LEARN_SONG_1_STEPS[] = {
     /* Bar 1: C5. B4 A4 G4 E4 C5 */
     LN1(72u, 6u), LN1(71u, 2u), LN1(69u, 2u), LN1(67u, 2u), LN1(64u, 2u), LN1(72u, 2u),
     /* Bar 2: B4. A4 G4 E4 C4 B4 */
@@ -122,11 +98,11 @@ static const LearnStep LEARN_SONG_3_STEPS[] = {
     LN1(72u, 16u),
 };
 
-/* Song 5: The Pink Panther Theme main melody (E minor, 4/4 swing, ~116 BPM).
+/* Song 3: The Pink Panther Theme main melody (E minor, 4/4 swing, ~116 BPM).
  * 1 dur_unit = 1 sixteenth note. Range: D4(62)..E5(76), fits default
  * F3(53)..G5(79) with no octave shifts needed.
  * Note: FM-1 FONT_L displays sharps (A#4 = Bb4, D# = Eb). */
-static const LearnStep LEARN_SONG_4_STEPS[] = {
+static const LearnStep LEARN_SONG_2_STEPS[] = {
     /* Phrase 1: D#4 E4, F#4 G4 */
     LN1(63u, 2u), LN1(64u, 6u), LN1(66u, 2u), LN1(67u, 6u),
     /* Phrase 2: D#4 E4 F#4 G4 C5 B4 E4 G4 B4 A#4(Bb4), A4 G4 E4 D4 E4 */
@@ -149,11 +125,9 @@ static const LearnStep LEARN_SONG_4_STEPS[] = {
 };
 
 static const LearnSong LEARN_SONGS[] = {
-    {"C MAJOR SCALE",  53u, (uint16_t)(sizeof(LEARN_SONG_0_STEPS) / sizeof(LEARN_SONG_0_STEPS[0])), LEARN_SONG_0_STEPS},
-    {"LINUS RH",       53u, (uint16_t)(sizeof(LEARN_SONG_1_STEPS) / sizeof(LEARN_SONG_1_STEPS[0])), LEARN_SONG_1_STEPS},
-    {"CHORD VOICINGS", 53u, (uint16_t)(sizeof(LEARN_SONG_2_STEPS) / sizeof(LEARN_SONG_2_STEPS[0])), LEARN_SONG_2_STEPS},
-    {"LA VIE EN ROSE", 53u, (uint16_t)(sizeof(LEARN_SONG_3_STEPS) / sizeof(LEARN_SONG_3_STEPS[0])), LEARN_SONG_3_STEPS},
-    {"PINK PANTHER",   53u, (uint16_t)(sizeof(LEARN_SONG_4_STEPS) / sizeof(LEARN_SONG_4_STEPS[0])), LEARN_SONG_4_STEPS},
+    {"LINUS RH",       53u, (uint16_t)(sizeof(LEARN_SONG_0_STEPS) / sizeof(LEARN_SONG_0_STEPS[0])), LEARN_SONG_0_STEPS},
+    {"LA VIE EN ROSE", 53u, (uint16_t)(sizeof(LEARN_SONG_1_STEPS) / sizeof(LEARN_SONG_1_STEPS[0])), LEARN_SONG_1_STEPS},
+    {"PINK PANTHER",   53u, (uint16_t)(sizeof(LEARN_SONG_2_STEPS) / sizeof(LEARN_SONG_2_STEPS[0])), LEARN_SONG_2_STEPS},
 };
 
 #define LEARN_SONG_COUNT (sizeof(LEARN_SONGS) / sizeof(LEARN_SONGS[0]))
