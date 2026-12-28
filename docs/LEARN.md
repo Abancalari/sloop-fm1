@@ -8,9 +8,8 @@ Each step holds **0** (rest, auto-skipped), **1** (single note), or **2–4** (c
 ## Using Follow-Me Mode on the FM-1
 
 1. Pick any synth track (tracks 1–3) and preset you like (e.g., an electric piano). Track 4 (drums) triggers drum lanes rather than pitched notes.
-2. Hold **`HOME`** to open the menu.
-3. Go to **`LIGHTS`** → **`LEARN`** (4th row, below `NOTES`) and press **`OCT+`** (or turn **`KNOB 4`** clockwise).
-4. Press the lit key(s). Your synth preset plays normally so you hear every note and mistake live.
+2. Hold **`ENV`** for 0.7 s to toggle Learn mode directly from anywhere (or hold **`HOME`** → **`LIGHTS`** → **`LEARN`** → press **`OCT+`**).
+3. Press the lit key(s). Your synth preset plays normally so you hear every note and mistake live.
 
 ### Hold-Duration Countdown Bar
 - Once all notes of the current step are matched, the step stays on screen highlighted (`HOLD`) while the countdown bar drains from full to empty over `hold_ms = dur_units × 15000 / learn_bpm` (at `120 BPM`, `1 unit = 125 ms`).

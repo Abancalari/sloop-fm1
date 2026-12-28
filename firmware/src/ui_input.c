@@ -1112,6 +1112,15 @@ UI_SMALL static void ui_input(void)
 {
     uint32_t pressed = fm1_input_edges(0), notes = fm1_input_note_edges(), now = fm1_ticks(), id, b, k;
     uint32_t home = btn_hold(&ui.home_t0, B_HOME, now, 1);
+#if FELUCCA_LEARN
+    static uint32_t learn_env_t0;
+    static uint8_t learn_env_eat;
+    uint32_t env_bt = btn_hold(&learn_env_t0, B_ENV, now, 1);
+    uint32_t env_bit = 1u << panel.btn[B_ENV];
+    int env_edge = (pressed & env_bit) != 0u;
+    if (env_edge)
+        learn_env_eat = 0u;
+#endif
     int32_t s;
     int layered;
     enc_hold = 0;                                       /* (panel.c: every knob readable again this pass) */
@@ -1124,6 +1133,22 @@ UI_SMALL static void ui_input(void)
     ml_poll();                                          /* MIDI LEARN: a CC came for the picked parameter (2.6) */
     page_fix();                                         /* (a page the track does not have: its neighbour, 2.6) */
     midi_entry();                                       /* (the STEP page's MIDI notes: read every frame, 2.6) */
+#if FELUCCA_LEARN
+    if (env_bt == BT_HOLD) {                            /* LEARN: ENV held 0.7 s toggles Follow-Me mode */
+        learn_env_eat = 0u;
+        if (learn_is_active()) {
+            learn_exit();
+        } else {
+            if (ui.menu)
+                menu_close();
+            if (ly_lock != LY_PLAY)
+                layer_unlock();
+            ui.confirm = 0;
+            learn_enter();
+        }
+        return;
+    }
+#endif
     if (home == BT_HOLD) {                              /* HOME held: open the menu, or leave it */
 #if FELUCCA_LEARN
         if (learn_is_active()) { /* LEARN */
@@ -1144,6 +1169,10 @@ UI_SMALL static void ui_input(void)
     }
     kb_grid = (uint8_t)grid_keys_on();                  /* (seq.c: the keys are the grid's steps) */
     if (ui.menu) {                                      /* HOME / REC taps do nothing here */
+#if FELUCCA_LEARN
+        if (env_edge)
+            learn_env_eat = 1u;                         /* (ENV in menu: swallow release tap, keep hold) */
+#endif
         punch.hold = 0;
         thr_req = 0;
         if (!ui.home_t0)
@@ -1152,6 +1181,8 @@ UI_SMALL static void ui_input(void)
     }
 #if FELUCCA_LEARN
     if (learn_is_active()) { /* LEARN */
+        if (env_edge)
+            learn_env_eat = 1u;                         /* (ENV tap inside Learn: swallow release tap, keep hold) */
         learn_input(pressed, home);
         return;
     }
@@ -1159,6 +1190,10 @@ UI_SMALL static void ui_input(void)
     if (!on_notes_page() && !on_drum_page())
         ui.sheet = 0;                                   /* (2.7.2: the sheet is the NOTES page's and the grid's) */
     layered = layers_input(notes, &pressed, home);
+#if FELUCCA_LEARN
+    if (env_edge && !(pressed & env_bit))
+        learn_env_eat = 1u;                             /* (ENV swallowed by layer unlock: no ENV page on release) */
+#endif
     if (home_eat && !((fm1_in.buttons >> panel.btn[B_HOME]) & 1u)) {   /* (the HOME that unlocked: let go) */
         if (home == BT_TAP)
             home = BT_NONE;
@@ -1169,6 +1204,10 @@ UI_SMALL static void ui_input(void)
     holds_input(pressed, fm1_ms);
     pressed &= ~((on_song_page() ? 0u : 1u << panel.btn[B_REC]) | (1u << panel.btn[B_SAVE]));
     if (layered || ui.hold_kind) {                      /* a layer / a hold: the rest waits */
+#if FELUCCA_LEARN
+        if (env_edge)
+            learn_env_eat = 1u;
+#endif
         if (!punch.hold && (s = panel_enc(EN_SELECT)) != 0) {   /* (the tempo always; not on the PUNCH page, FX held
                                                          * or locked: SELECT is its fade only, 2.8.1. Not read again
                                                          * here: a detent the scan ISR counts after the fade's read
@@ -1209,12 +1248,27 @@ UI_SMALL static void ui_input(void)
     }
 #if FELUCCA_ARRANGER
     if (on_song_page()) {
+#if FELUCCA_LEARN
+        if (env_edge)
+            learn_env_eat = 1u;
+#endif
         song_screen_input(pressed, home);
         return;
     }
     if (on_drum_page()) {
+#if FELUCCA_LEARN
+        if (env_edge)
+            learn_env_eat = 1u;
+#endif
         drum_screen_input(pressed, home, notes);
         return;
+    }
+#endif
+#if FELUCCA_LEARN
+    if (env_bt == BT_TAP) {                             /* ENV tap on release: a hold toggles Learn mode */
+        if (!learn_env_eat)
+            open_family(FAM_ENV);
+        learn_env_eat = 0u;
     }
 #endif
     if (home == BT_TAP) {                               /* HOME acts on release: a hold opens the menu */
@@ -1268,9 +1322,11 @@ UI_SMALL static void ui_input(void)
                 song.octave += b == B_OCTDN ? (song.octave > -3 ? -1 : 0) : (song.octave < 3 ? 1 : 0);
             break;
         }
+#if !FELUCCA_LEARN
         case B_ENV:
             open_family(FAM_ENV);
             break;
+#endif
         case B_LFO:
             open_family(FAM_LFO);
             break;
