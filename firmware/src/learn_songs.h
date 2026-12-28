@@ -122,11 +122,38 @@ static const LearnStep LEARN_SONG_3_STEPS[] = {
     LN1(72u, 16u),
 };
 
+/* Song 5: The Pink Panther Theme main melody (E minor, 4/4 swing, ~116 BPM).
+ * 1 dur_unit = 1 sixteenth note. Range: D4(62)..E5(76), fits default
+ * F3(53)..G5(79) with no octave shifts needed.
+ * Note: FM-1 FONT_L displays sharps (A#4 = Bb4, D# = Eb). */
+static const LearnStep LEARN_SONG_4_STEPS[] = {
+    /* Phrase 1: D#4 E4, F#4 G4 */
+    LN1(63u, 2u), LN1(64u, 6u), LN1(66u, 2u), LN1(67u, 6u),
+    /* Phrase 2: D#4 E4 F#4 G4 C5 B4 E4 G4 B4 A#4(Bb4), A4 G4 E4 D4 E4 */
+    LN1(63u, 2u), LN1(64u, 2u), LN1(66u, 2u), LN1(67u, 2u),
+    LN1(72u, 2u), LN1(71u, 2u), LN1(64u, 2u), LN1(67u, 2u),
+    LN1(71u, 2u), LN1(70u, 10u),
+    LN1(69u, 2u), LN1(67u, 2u), LN1(64u, 2u), LN1(62u, 2u), LN1(64u, 8u),
+    /* Phrase 3: D#4 E4, F#4 G4 */
+    LN1(63u, 2u), LN1(64u, 6u), LN1(66u, 2u), LN1(67u, 6u),
+    /* Phrase 4: D#4 E4 F#4 G4 C5 B4 G4 B4 E5 D#5 */
+    LN1(63u, 2u), LN1(64u, 2u), LN1(66u, 2u), LN1(67u, 2u),
+    LN1(72u, 2u), LN1(71u, 2u), LN1(67u, 2u), LN1(71u, 2u),
+    LN1(76u, 2u), LN1(75u, 12u),
+    /* Phrase 5 (reprise resolving to E4) */
+    LN1(63u, 2u), LN1(64u, 6u), LN1(66u, 2u), LN1(67u, 6u),
+    LN1(63u, 2u), LN1(64u, 2u), LN1(66u, 2u), LN1(67u, 2u),
+    LN1(72u, 2u), LN1(71u, 2u), LN1(64u, 2u), LN1(67u, 2u),
+    LN1(71u, 2u), LN1(70u, 10u),
+    LN1(69u, 2u), LN1(67u, 2u), LN1(64u, 2u), LN1(62u, 2u), LN1(64u, 8u),
+};
+
 static const LearnSong LEARN_SONGS[] = {
     {"C MAJOR SCALE",  53u, (uint16_t)(sizeof(LEARN_SONG_0_STEPS) / sizeof(LEARN_SONG_0_STEPS[0])), LEARN_SONG_0_STEPS},
     {"LINUS RH",       53u, (uint16_t)(sizeof(LEARN_SONG_1_STEPS) / sizeof(LEARN_SONG_1_STEPS[0])), LEARN_SONG_1_STEPS},
     {"CHORD VOICINGS", 53u, (uint16_t)(sizeof(LEARN_SONG_2_STEPS) / sizeof(LEARN_SONG_2_STEPS[0])), LEARN_SONG_2_STEPS},
     {"LA VIE EN ROSE", 53u, (uint16_t)(sizeof(LEARN_SONG_3_STEPS) / sizeof(LEARN_SONG_3_STEPS[0])), LEARN_SONG_3_STEPS},
+    {"PINK PANTHER",   53u, (uint16_t)(sizeof(LEARN_SONG_4_STEPS) / sizeof(LEARN_SONG_4_STEPS[0])), LEARN_SONG_4_STEPS},
 };
 
 #define LEARN_SONG_COUNT (sizeof(LEARN_SONGS) / sizeof(LEARN_SONGS[0]))

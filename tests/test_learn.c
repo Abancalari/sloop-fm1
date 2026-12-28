@@ -205,7 +205,7 @@ int main(void)
     /* Song 3: LA VIE EN ROSE (C major, 20 bars = 320 sixteenth units, all inside F3..G5) */
     learn_toggle_fold();
     assert(learn_st.fold_octaves == 0u);
-    assert(LEARN_SONG_COUNT == 4u);
+    assert(LEARN_SONG_COUNT == 5u);
     learn_select_song(1);
     assert(learn_st.song_idx == 3 && learn_st.step_idx == 0 && !learn_st.completed);
     assert(strcmp(LEARN_SONGS[3].name, "LA VIE EN ROSE") == 0);
@@ -223,6 +223,24 @@ int main(void)
             steps++;
         }
         assert(steps == 99u && total_units == 320u && learn_st.mistakes == 0);
+    }
+
+    /* Song 4: PINK PANTHER (E minor, 52 steps, D4..E5, all inside F3..G5) */
+    learn_select_song(1);
+    assert(learn_st.song_idx == 4 && learn_st.step_idx == 0 && !learn_st.completed);
+    assert(strcmp(LEARN_SONGS[4].name, "PINK PANTHER") == 0);
+    {
+        uint32_t steps = 0u;
+        while (!learn_st.completed) {
+            int n = learn_target_midi();
+            assert(learn_target_count() == 1);
+            assert(n >= 62 && n <= 76);
+            learn_window_info_all(53, 79, &dir_mask, &kmask);
+            assert(dir_mask == 0 && kmask == (1u << (n - 53)));
+            play_and_hold((uint8_t)n);
+            steps++;
+        }
+        assert(steps == 52u && learn_st.mistakes == 0);
     }
 
     learn_exit();
