@@ -14,7 +14,7 @@ Each step holds **0** (rest, auto-skipped), **1** (single note), or **2–4** (c
 ### Hold-Duration Countdown Bar
 - Once all notes of the current step are matched, the step stays on screen highlighted (`HOLD`) while the countdown bar drains from full to empty over `hold_ms = dur_units × 15000 / learn_bpm` (at `120 BPM`, `1 unit = 125 ms`).
 - Timer runs from the match hit (works cleanly on both hardware and touchscreen emulators like `fm1-emu`). When the bar hits 0, the next step lights up automatically.
-- Key LEDs turn off and stray note-ons are ignored while the bar drains.
+- Target key LED(s) stay lit and stray note-ons are ignored while the bar drains, then advance to the next step.
 
 ### Chord Simultaneity (`KNOB 4`)
 - **`SEQ`** *(default)*: sticky mode — press chord notes in any order at your own pace (ideal for learning shapes or tapping on a tablet). Re-hitting an already-matched note does not count as a mistake.

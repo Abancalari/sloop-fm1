@@ -310,11 +310,11 @@ UI_SMALL void learn_window_info_all(int32_t win_lo, int32_t win_hi, int *out_dir
     int i, cnt = learn_target_count();
     *out_dir_mask = 0;
     *out_key_mask = 0;
-    if (cnt <= 0 || win_hi < win_lo || learn_st.holding)
+    if (cnt <= 0 || win_hi < win_lo)
         return;
     for (i = 0; i < cnt; i++) {
         int tgt;
-        if ((learn_st.hit_mask >> (uint32_t)i) & 1u)
+        if (!learn_st.holding && ((learn_st.hit_mask >> (uint32_t)i) & 1u))
             continue;
         tgt = learn_target_note(i);
         if (tgt < 0)
@@ -396,7 +396,7 @@ UI_SMALL static void learn_resolve_keys(int *out_dir_mask, uint32_t *out_key_mas
     int32_t k, win_lo = 53 + 12 * song.octave, win_hi = win_lo + 26;
     *out_dir_mask = 0;
     *out_key_mask = 0;
-    if (cnt <= 0 || learn_st.holding)
+    if (cnt <= 0)
         return;
     if (!is_drum(t)) {
         uint32_t n0 = kb_map(t, 0), n26 = kb_map(t, 26);
@@ -406,7 +406,7 @@ UI_SMALL static void learn_resolve_keys(int *out_dir_mask, uint32_t *out_key_mas
         }
         for (i = 0; i < cnt; i++) {
             int tgt, found = -1;
-            if ((learn_st.hit_mask >> (uint32_t)i) & 1u)
+            if (!learn_st.holding && ((learn_st.hit_mask >> (uint32_t)i) & 1u))
                 continue;
             tgt = learn_target_note(i);
             if (tgt < 0)

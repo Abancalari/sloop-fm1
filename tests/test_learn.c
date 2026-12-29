@@ -115,12 +115,16 @@ int main(void)
     learn_adjust_sync(1);                   /* 3 = 100ms */
     assert(learn_sync_ms() == 100u);
 
-    /* Within 100ms window -> succeeds into hold */
+    /* Within 100ms window -> succeeds into hold; partial match shows only remaining key, hold shows both */
     learn_on_note(60, t_ms);
     assert(learn_st.hit_mask == 1u && !learn_st.holding);
+    learn_window_info_all(53, 79, &dir_mask, &kmask);
+    assert(dir_mask == 0 && kmask == (1u << (68 - 53)));
     t_ms += 80u;
     learn_on_note(68, t_ms);
     assert(learn_st.holding == 1u && learn_st.mistakes == 0);
+    learn_window_info_all(53, 79, &dir_mask, &kmask);
+    assert(dir_mask == 0 && kmask == ((1u << (60 - 53)) | (1u << (68 - 53))));
     t_ms += learn_hold_ms();
     learn_tick(t_ms);
     assert(learn_st.step_idx == 1);
@@ -163,12 +167,12 @@ int main(void)
     learn_on_note(60, t_ms);
     assert(learn_st.step_idx == 0 && learn_st.mistakes == 2 && learn_st.last_wrong_midi == 60);
 
-    /* FOLD accepts C4 for C5, enters hold bar, LEDs clear, ignores stray notes, drains, advances */
+    /* FOLD accepts C4 for C5, enters hold bar, LED stays lit, ignores stray notes, drains, advances */
     learn_toggle_fold();
     learn_on_note(60, t_ms);
     assert(learn_st.holding == 1u && learn_st.step_idx == 0 && learn_st.last_wrong_midi == LEARN_NO_WRONG);
     learn_window_info_all(53, 79, &dir_mask, &kmask);
-    assert(dir_mask == 0 && kmask == 0u);
+    assert(dir_mask == 0 && kmask == (1u << (72 - 53)));
     t_ms += 450u;
     assert(learn_hold_remaining_ms(t_ms) == 450u);
     learn_tick(t_ms);
